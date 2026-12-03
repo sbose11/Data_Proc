@@ -36,3 +36,4 @@ select dt as comment_dt,
       ch_depth as depth, 
       current_timestamp as date_loaded
 from comment_nodes
+qualify row_number()over(partition by comment_id order by dt, comment_created_at_ts)=1
