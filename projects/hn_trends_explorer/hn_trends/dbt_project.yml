@@ -15,12 +15,13 @@ clean-targets:  # directories to be removed by `dbt clean`
 seeds:
    hn_trends:
     +schema: silver
-    +tags: ["schema_drift"]
     expected_story_keys:  #applies to seeds/expeccted_story_keys files
+      +tags: ["schema_drift"]
       +column_types: 
         key_name: varchar(50)
         is_required: bool
     unexpected_comment_keys: #applies to seeds/expected_comment_keys.csv file 
+      +tags: ["schema_drift"]
       +column_types: 
         key_name: varchar(50)
         is_required: bool
