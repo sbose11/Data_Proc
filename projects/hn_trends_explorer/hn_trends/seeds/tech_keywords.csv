@@ -1,36 +1,36 @@
-keyword, category, match_type
-AI, ai, word
-agent, ai, prefix
-Claude, ai_model, word
-Copilot, ai_model, word
-llm, ai_model, word
-deepseek, ai_company, word
-Rust, language, word
-java, language, word
-Go, language, word
-Microsoft, big_tech, word
-Amazon, big_tech, word
-GPT, ai_model, prefix
-OpenAI, ai_company, word
-Anthropic, ai_company, word
-Google, big_tech, word
-Nvidia, big_tech, word
-SpaceX, spacex, word
-Cyber, security, prefix
-encrypt, security, prefix
-crypto, crypto, prefix
-SQL, DataEngineering, work
-Postgres, DataEngineering, prefix
-Redshift, DataEngineering, word
-datapipeline, DataEngineering, word
-ETL, DataEngineering, word
-Airflow, DataEngineering, word
-dbt, DataEngineering, word
-databricks, DataEngineering, word
-bigquery, DataEngineering, word
-Snowflake, DataEngineering, word
-AWS, Cloud, word
-GCP, Cloud, word 
-Azure, Cloud, word 
+keyword,category,match_type
+AI,ai,word
+agent,ai,prefix
+Claude,ai_model,word
+Copilot,ai_model,word
+llm,ai_model,word
+deepseek,ai_company,word
+Rust,language,word
+java,language,word
+Go,language,word
+Microsoft,big_tech,word
+Amazon,big_tech,word
+GPT,ai_model,prefix
+OpenAI,ai_company,word
+Anthropic,ai_company,word
+Google,big_tech,word
+Nvidia,big_tech,word
+SpaceX,spacex,word
+Cyber,security,prefix
+encrypt,security,prefix
+crypto,crypto,prefix
+SQL,DataEngineering,word
+Postgres,DataEngineering,prefix
+Redshift,DataEngineering,word
+datapipeline,DataEngineering,word
+ETL,DataEngineering,word
+Airflow,DataEngineering,word
+dbt,DataEngineering,word
+databricks,DataEngineering,word
+bigquery,DataEngineering,word
+Snowflake,DataEngineering,word
+AWS,Cloud,word
+GCP,Cloud,word
+Azure,Cloud,word
 
 

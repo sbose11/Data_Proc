@@ -27,7 +27,7 @@ with base as
       (a.story_id = b.story_id and 
        a.dt = b.dt   
       )
- where a.dt between current_date - 14 and current_date 
+ where a.dt > (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 14 day 
  group by a.dt, a.story_id, a.title, a.author, a.url, a.points, a.num_comments, a.front_page 
 ), 
 normalize_skew_1 as 
@@ -35,8 +35,7 @@ normalize_skew_1 as
   select *, 
          ln(1+ coalesce(points, 0)) as log_stry_pts, 
          ln(1+ coalesce(num_comments,0))as log_num_cmts, 
-         ln(1+ coalesce(unq_commenters_cnt,0)) as log_unq_cmtrs_cnt, 
-
+         ln(1+ coalesce(unq_commenters_cnt,0)) as log_unq_cmtrs_cnt
   from base
 ), 
 normalize_skew_2 as 
@@ -58,6 +57,6 @@ select dt,
        is_front_page, 
        num_comments, 
     
-       round((0.60*n_stry_pts + 0.20*n_cmtrs_cnt + 0.15 * n_num_cmt + 0.5*n_front_page),4) as composite_trend_score
+       round((0.60*n_stry_pts + 0.20*n_cmtrs_cnt + 0.15 * n_num_cmt + 0.05*n_front_page),4) as composite_trend_score
 from normalize_skew_2
 qualify dense_rank()over(partition by dt order by composite_trend_score desc) <= 3

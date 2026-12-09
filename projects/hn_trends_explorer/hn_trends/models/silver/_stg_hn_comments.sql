@@ -1,6 +1,6 @@
 {{config (
    materialized = 'incremental',
-   unique_key = 'comment_dt',
+   unique_key = 'dt',
    incremental_strategy='delete+insert',
 )
 }}
@@ -23,7 +23,7 @@ comment_nodes as (
  select cn.dt, cn.story_id, cn.id, unnest(cast(cn.node ->> '$.children[*]' as varchar[])), cn.ch_depth + 1 
  from comment_nodes cn
 )
-select dt as comment_dt,
+select dt,
       story_id :: bigint as story_id,
       node->> '$.author' as comment_author,
       (node ->> '$.id')::bigint as comment_id , 

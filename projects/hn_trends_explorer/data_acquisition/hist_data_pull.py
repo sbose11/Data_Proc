@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 import shutil
 import time
-from datetime import datetime, timedelta, timezone,  time as dt_time
+from datetime import date, datetime, timedelta, timezone,  time as dt_time
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 import json 
@@ -22,11 +22,13 @@ class Throttle:
 
 class DataLoad:
 
-    def __init__(self):
+    def __init__(self, dt:date):
         self._logger = logging.getLogger(__name__)
         
-        self._exec_ts = datetime.now(timezone.utc).timestamp()
-        self._exec_dt_tm = datetime.fromtimestamp(self._exec_ts, tz=timezone.utc) 
+        #self._exec_ts = datetime.now(timezone.utc).timestamp()
+        #self._exec_dt_tm = datetime.fromtimestamp(self._exec_ts, tz=timezone.utc) 
+
+        self.exec_dt = dt
         
         #Set local path where we want to save the json files 
         self._base_dir= Path(__file__).resolve().parent 
@@ -49,11 +51,11 @@ class DataLoad:
         self._cmt_retrieval_fail= {} # will contain the day and the story_ids for which we failed to retrieve the comments even after retries. 
 
 
-    @property
-    def execution_dt(self):
-        return {"datetime" : self._exec_dt_tm, 
-                "timestamp": self._exec_ts
-                }
+    # @property
+    # def execution_dt(self):
+    #     return {"datetime" : self._exec_dt_tm, 
+    #             "timestamp": self._exec_ts
+    #             }
 
     @property 
     def get_failed_comments(self):
@@ -63,8 +65,8 @@ class DataLoad:
     # using delta days 
     def dates_list(self, tdelta:int):
         if tdelta < 7:
-            end_dt = self._exec_dt_tm.date()
-            return [end_dt - timedelta(days=i) for i in range(tdelta)]
+            #end_dt = self._exec_dt_tm.date()
+            return [self.exec_dt - timedelta(days=i) for i in range(tdelta)]
         else:
             return []
             
@@ -251,13 +253,15 @@ def main():
     #Set this variable to control how many days of data we want to pull
     # as of now it will pull only for the day the script is executing
     #if we want to pull yesterday and today set it to 2 and so on
-    delta_days = 3
+    delta_days = 2
+    exec_dt = date.fromisoformat('2012-12-09')
     
-    with DataLoad() as dl:
+    with DataLoad(exec_dt) as dl:
     
         days_list = dl.dates_list(delta_days)
         if not days_list: 
             logger.error("Set delta_days to a value less than 7 to continue with the data pull.")
+            raise RuntimeError("We cannot pull more than 7 days of data at a time, please set delta days value to < 7")
         else:
             print(days_list) 
             for day in days_list:

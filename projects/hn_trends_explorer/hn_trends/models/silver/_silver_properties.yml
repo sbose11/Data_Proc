@@ -1,7 +1,7 @@
 models:
   - name: _stg_hn_stories
     columns: 
-      - name : story_dt
+      - name : dt
         description : date the story was published
         data_tests:
           - not_null
@@ -36,7 +36,7 @@ models:
 
   - name: _stg_hn_comments
     columns: 
-      - name: comment_dt
+      - name: dt
         data_tests:
           - not_null
 

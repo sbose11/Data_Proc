@@ -7,28 +7,36 @@
 -- in that case only the last day pulled will show a high number for front page stories and front page rate. 
 -- so I think we can drop those columns from this mart- they do not add anything, 
 
-with comment_dtls as 
+with comment_conv_stats as 
 (
 
-    select story_id, count(distinct comment_author)unq_cmt_authors, max(depth)conversation_depth
+    select story_id,max(depth)conversation_depth
     from {{ref('_stg_hn_comments')}}
-    group by story_id 
+    group by story_id
+), 
+daily_commenters as
+(
+    select dt, count(distinct comment_author) daily_unq_commenters
+    from {{ref('_stg_hn_comments')}}
+    group by dt
 )
-select dt, 
+select a.dt, 
        count(a.story_id)as total_stories, 
        count(distinct a.author) as unq_story_authors, 
        round(avg(a.points),2) as avg_story_pts, 
        sum(a.num_comments) as total_num_of_comments, 
-       sum(b.unq_cmt_authors) as unique_commenters, 
+       c.daily_unq_commenters as unique_commenters, 
        round(avg(conversation_depth),2) as avg_Conversation_depth, 
        max(conversation_depth) as comment_thread_max_depth, 
        sum(case when ask_hn then 1 else 0 end) as total_ask_hn_cnts, 
-       sum(Case when show_hn then 1 else 0 end) as total_show_hn_cnts, 
-       sum(case when front_page then 1 else 0 end) as total_front_page_stories, 
-       round((total_front_page_stories/total_stories)*100,2) as front_page_rate
+       sum(Case when show_hn then 1 else 0 end) as total_show_hn_cnts
+       --sum(case when front_page then 1 else 0 end) as total_front_page_stories, 
+       --round((total_front_page_stories/total_stories)*100,2) as front_page_rate
 
 from {{ref('_stg_hn_stories')}} a 
 left join 
-     comment_dtls b on (a.story_id = b.story_id) 
-where dt >= (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
-group by dt
+     comment_conv_stats b on (a.story_id = b.story_id) 
+left join 
+      daily_commenters c on (a.dt = c.dt)
+where a.dt >= (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
+group by a.dt, c.daily_unq_commenters

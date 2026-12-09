@@ -1,4 +1,4 @@
---This mart will look into the what is trending in Tech the stories being discussed on hacker news
+--This mart will look into the posted stories and find out what is trending in Tech.
 -- Will use a seed csv file that will hold a list of tech keywords and their respective categories 
 --and we will match the story title against this keyword list 
 --then we will measure for each day - how many times we got a story that has one our keywords 
