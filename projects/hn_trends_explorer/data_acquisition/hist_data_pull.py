@@ -254,7 +254,7 @@ def main():
     # as of now it will pull only for the day the script is executing
     #if we want to pull yesterday and today set it to 2 and so on
     delta_days = 2
-    exec_dt = date.fromisoformat('2012-12-09')
+    exec_dt = date.fromisoformat('2026-12-09')
     
     with DataLoad(exec_dt) as dl:
     

@@ -99,7 +99,7 @@ class LoadBronzeData:
               self.query_data()
         else :
             self.__logger.info(f"The provided date folder -{dt} does not exist. Need to pull the data for provided date from hacker news api first.")
-            raise RuntimeError(f"Eisting because the program failed to load data for date - {dt}. No raw data exists for it.")
+            raise RuntimeError(f"Exiting because the program failed to load data for date - {dt}. No raw data exists for it.")
   
 
 def main():
@@ -112,7 +112,7 @@ def main():
     logger = logging.getLogger(__name__)
 
     exec_date = date.fromisoformat('2026-12-09')
-    delta_days = 6
+    delta_days = 2
 
     dl = LoadBronzeData(exec_date, delta_days)
     dt_range = dl.compute_date_range()

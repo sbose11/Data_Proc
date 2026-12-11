@@ -4,9 +4,12 @@
 with comment_dtls as 
 (
 
-    select story_id, max(depth)conversation_depth
-    from {{ref('_stg_hn_comments')}}
-    group by story_id 
+    select a.story_id, max(depth)conversation_depth
+    from {{ref('_stg_hn_comments')}} a,
+         {{ref('_stg_hn_stories')}} b 
+    where a.story_id = b.story_id 
+    and b.dt >= (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
+    group by a.story_id 
 ),
 commenters as 
 (
@@ -16,6 +19,7 @@ commenters as
     from {{ref('_stg_hn_comments')}} a, 
          {{ref('_stg_hn_stories')}} b 
     where a.story_id = b.story_id 
+    and b.dt >= (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
     group by 1
 ), 
 domain_stats as 
