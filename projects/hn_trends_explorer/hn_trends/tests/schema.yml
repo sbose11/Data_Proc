@@ -1,0 +1,19 @@
+#singular tests to catch schema drift 
+data_tests: 
+  - name: missing_comment_cols
+    description: >
+     There are columns described in expected_comment_keys.csv file in seed. 
+     This test checks if any of those expected columns are missing and if so tests fail. 
+  
+  - name: missing_story_cols
+    description: >
+     We have a set of expected columns for the raw stories data coming from bronze layer. 
+     This tests will check if the all those columns are present, if not then the test fails 
+
+  - name: unexpected_comment_cols
+    description: > 
+     This test will warn if the incoming raw data for comments have any unexpected/new columns 
+
+  - name: unexpected_story_cols 
+    description: > 
+     This test will warn if the incoming raw data for stories have any unexpected/new columns 

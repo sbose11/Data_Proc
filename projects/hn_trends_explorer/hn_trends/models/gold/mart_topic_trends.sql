@@ -15,6 +15,6 @@ select  a.dt,
 from {{ref('_stg_hn_stories')}} a 
 inner join 
      {{ref('tech_keywords')}} b 
-on regexp_matches(a.title,  case when b.match_type = 'word' then '\b'|| b.keyword||'\b' else '\b'||b.keyword end , 'i')
-where dt >= (select max(dt)from {{ref('_stg_hn_stories')}}) - interval 7 day
+on regexp_matches(lower(a.title),  case when b.match_type = 'word' then '\b'|| b.keyword||'\b' else '\b'||b.keyword end , 'i')
+where dt > (select max(dt)from {{ref('_stg_hn_stories')}}) - interval 7 day
 group by 1,4,5

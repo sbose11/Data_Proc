@@ -1,0 +1,426 @@
+models:
+
+  # ---------------------------------------------------------------------------
+  # mart_daily_summary  | grain: one row per dt (last 90 days)
+  # ---------------------------------------------------------------------------
+  - name: mart_daily_summary
+    description: >
+      Daily summary of Hacker News activity: stories posted, authors, points,
+      comments, commenters, conversation depth and Ask HN / Show HN counts.
+      One row per day for the last 90 days of loaded data.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "unq_story_authors <= total_stories"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "total_ask_hn_cnts + total_show_hn_cnts <= total_stories"
+    columns:
+      - name: dt
+        description: Day the stories were posted (UTC). Grain of this mart.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('_stg_hn_stories')
+                field: dt
+
+      - name: total_stories
+        description: Number of stories posted that day.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: unq_story_authors
+        description: Distinct authors who posted a story that day.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: avg_story_pts
+        description: Average points of the day's stories.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: total_num_of_comments
+        description: Sum of num_comments reported by the API for the day's stories.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: unique_commenters
+        description: >
+          Distinct comment authors for the day. Null when no comments were
+          loaded for that day.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: avg_Conversation_depth
+        description: >
+          Average of each story's deepest comment level (top-level comment = 1).
+          Null when no comments were loaded for that day.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: comment_thread_max_depth
+        description: Deepest comment nesting seen on any story that day.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: total_ask_hn_cnts
+        description: Number of Ask HN stories that day.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: total_show_hn_cnts
+        description: Number of Show HN stories that day.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  # ---------------------------------------------------------------------------
+  # mart_domain_stats  | grain: one row per story_domain (last 90 days)
+  # ---------------------------------------------------------------------------
+  - name: mart_domain_stats
+    description: >
+      Engagement statistics per source domain (scheme and "www." stripped) for
+      stories with a URL in the last 90 days of loaded data.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "unq_story_authors <= total_stories"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "total_show_hn_cnts <= total_stories"
+    columns:
+      - name: story_domain
+        description: Host name of the story URL, without scheme or "www.". Grain of this mart.
+        data_tests:
+          - not_null
+          - unique
+          # the regex returns '' when a URL does not match http(s)://host
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "<> ''"
+              config:
+                severity: warn
+
+      - name: total_stories
+        description: Number of stories linking to this domain.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: unq_story_authors
+        description: Distinct authors who submitted a story from this domain.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: avg_story_pts
+        description: Average points of stories from this domain.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: total_num_of_comments
+        description: Sum of num_comments reported by the API for stories from this domain.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: avg_conversation_depth
+        description: Average deepest comment level per story. Null if no comments were loaded.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: comment_thread_max_depth
+        description: Deepest comment nesting on any story from this domain.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: total_show_hn_cnts
+        description: Number of Show HN stories from this domain.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: unique_commenters
+        description: >
+          Distinct comment authors across all stories from this domain. Null
+          when no comments were loaded for the domain.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  # ---------------------------------------------------------------------------
+  # mart_story_posting_stats  | grain: weekday x UTC hour (last 30 days)
+  # ---------------------------------------------------------------------------
+  - name: mart_story_posting_stats
+    description: >
+      Story posting activity by weekday and UTC hour of day for the last 30
+      days of loaded data. At most 7 x 24 = 168 rows.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - day_of_week_num
+              - hour_of_day_utc
+    columns:
+      - name: day_of_week
+        description: Weekday name (Monday ... Sunday).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+
+      - name: day_of_week_num
+        description: ISO weekday number (1 = Monday ... 7 = Sunday).
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 7
+
+      - name: hour_of_day_utc
+        description: Hour of the day (0-23) in UTC at which the story was created.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 23
+
+      - name: stories_posted
+        description: Number of distinct stories posted in this weekday/hour slot.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: median_story_points
+        description: Median points of stories in this slot.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: avg_story_points
+        description: Average points of stories in this slot.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  # ---------------------------------------------------------------------------
+  # mart_top_stories  | grain: dt + story_id (top 3 per day, ties kept)
+  # ---------------------------------------------------------------------------
+  - name: mart_top_stories
+    description: >
+      Top stories per day for the last 14 days of loaded data, ranked by a
+      composite trend score (60% points, 20% unique commenters, 15% comment
+      count, 5% front-page status). Ties on the score are all kept.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - dt
+              - story_id
+    columns:
+      - name: dt
+        description: Day the story was posted (UTC).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('_stg_hn_stories')
+                field: dt
+
+      - name: story_id
+        description: Hacker News story id.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('_stg_hn_stories')
+                field: story_id
+
+      - name: title
+        description: Story title.
+        data_tests:
+          - not_null
+
+      - name: url
+        description: Story URL. Null for text-only posts such as Ask HN.
+
+      - name: author
+        description: Username of the story's author.
+        data_tests:
+          - not_null
+
+      - name: points
+        description: Points the story had when it was last pulled.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: unq_commenters_cnt
+        description: Distinct comment authors on the story (0 when no comments were loaded).
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: is_front_page
+        description: >
+          Whether the story was tagged front_page when it was last pulled
+          (a snapshot at pull time, not a historical fact).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: num_comments
+        description: Comment count reported by the API.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: composite_trend_score
+        description: >
+          Weighted sum of percent-ranked, log-scaled metrics. The weights add
+          up to 1, so the score must lie between 0 and 1.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  # ---------------------------------------------------------------------------
+  # mart_topic_trends  | grain: dt + keyword + category (last 7 days)
+  # ---------------------------------------------------------------------------
+  - name: mart_topic_trends
+    description: >
+      Daily count of stories whose title matches a keyword from the
+      tech_keywords seed, for the last 7 days of loaded data.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - dt
+              - keyword
+              - category
+    columns:
+      - name: dt
+        description: Day the stories were posted (UTC).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('_stg_hn_stories')
+                field: dt
+
+      - name: day_of_week
+        description: Weekday name for dt.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+
+      - name: day_of_week_num
+        description: ISO weekday number for dt (1 = Monday ... 7 = Sunday).
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 7
+
+      - name: keyword
+        description: Keyword from the tech_keywords seed that matched the story title.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('tech_keywords')
+                field: keyword
+
+      - name: category
+        description: Category of the matched keyword, from the tech_keywords seed.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('tech_keywords')
+                field: category
+
+      - name: stories_posted_cnt
+        description: Distinct stories that day whose title matched the keyword.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+      - name: avg_story_points
+        description: Average points of the matching stories.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: total_story_points
+        description: Sum of points of the matching stories.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+      - name: total_comments
+        description: Sum of comment counts of the matching stories.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0

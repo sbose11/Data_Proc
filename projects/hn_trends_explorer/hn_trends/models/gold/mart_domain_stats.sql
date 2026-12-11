@@ -8,7 +8,7 @@ with comment_dtls as
     from {{ref('_stg_hn_comments')}} a,
          {{ref('_stg_hn_stories')}} b 
     where a.story_id = b.story_id 
-    and b.dt >= (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
+    and b.dt > (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
     group by a.story_id 
 ),
 commenters as 
@@ -19,7 +19,7 @@ commenters as
     from {{ref('_stg_hn_comments')}} a, 
          {{ref('_stg_hn_stories')}} b 
     where a.story_id = b.story_id 
-    and b.dt >= (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
+    and b.dt > (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
     group by 1
 ), 
 domain_stats as 
@@ -38,7 +38,7 @@ select regexp_extract(a.url,'^https?://(?:www\.)?([^/:?#]+)', 1)  as story_domai
 from {{ref('_stg_hn_stories')}} a 
 left join 
      comment_dtls b on (a.story_id = b.story_id) 
-where dt >= (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
+where dt > (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
 --and points > 10 
 --and num_comments >= 10
 and url is not null

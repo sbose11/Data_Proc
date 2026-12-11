@@ -19,7 +19,7 @@ unq_key_list as
 ),
 final as 
 (select * 
-from hn_proj_silver.expected_story_keys esk left join unq_key_list ukl on (ukl.actual_kn = lower(esk.key_name) ) 
+from {{ref ('expected_story_keys')}} esk left join unq_key_list ukl on (ukl.actual_kn = lower(esk.key_name) ) 
 where esk.is_required = true
 ) 
 select * 
