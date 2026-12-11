@@ -1,6 +1,6 @@
 {{config (
    materialized = 'incremental',
-   unique_key = 'story_dt',
+   unique_key = 'dt',
    incremental_strategy='delete+insert',
 )
 }}
@@ -16,7 +16,7 @@ with base as
    and rd.dt between '{{ var("start_date") }}' and '{{ var("end_date") }}'
    {% endif %}
 )
-select dt as story_dt, 
+select dt, 
        (hits ->> '$.story_id' ) :: bigint as story_id,
        hits ->> '$.author' as author, 
        hits ->> '$.title' as title, 

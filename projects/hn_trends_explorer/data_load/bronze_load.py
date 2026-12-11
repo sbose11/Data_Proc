@@ -1,5 +1,5 @@
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 import os
 import duckdb
@@ -19,14 +19,22 @@ import duckdb
 
 class LoadBronzeData: 
 
-    def __init__(self, date_to_be_processed :date ): 
+    def __init__(self, start_dt:date, tdelta:int ): 
         self.__logger = logging.getLogger(__name__)
-        self.proc_date = date_to_be_processed #processing date
-        self.exec_date = datetime.now()
+        #self.proc_date = date_to_be_processed #processing date
+        self.exec_date = start_dt # datetime.now()
+        self.delta_days = tdelta
         self.project_root= Path(__file__).resolve().parent.parent.parent.parent
         self.db_dir = Path(os.environ.get("DATA_DIR", self.project_root/"data"))
         self.db_path = Path(self.db_dir/"hn_trends.duckdb")
         #self.raw_file_dir = Path(f"{Path(__file__).resolve().parent.parent}/data_acquisition/raw_data/{self.proc_date}")
+
+
+    def compute_date_range(self):
+        #This function will take delta days as a parameter 
+        #delta days will decide how many days back we want to go from execution date 
+        return [self.exec_date - timedelta(days=i) for i in range(self.delta_days)]
+        
 
 
     def set_duckdb_ddl(self):
@@ -44,18 +52,18 @@ class LoadBronzeData:
         except Exception as e: 
             self.__logger.error(f"Error in ddl execution when creating bronze schema/tables : {e}")
 
-    def cleanup_duckdb_dml(self):
+    def cleanup_duckdb_dml(self, dt:date):
         # This will delete the entries in the bronze.raw_data table for the provided processing date 
        dml_file =(Path(__file__).parent/"bronze_cleanup_dml.sql").read_text()
-       params = {"dt_param": self.proc_date}
+       params = {"dt_param": dt}
        try: 
             with duckdb.connect(str(self.db_path)) as con :
                     delete_cnt = con.execute(dml_file, params).fetchone()
-                    self.__logger.info(f"Deleted {delete_cnt} entries from bronze.raw_data table for dt = {self.proc_date}")
+                    self.__logger.info(f"Deleted {delete_cnt} entries from bronze.raw_data table for dt = {dt}")
        except Exception as e: 
             self.__logger.error(f"Encountered an exception while deleting from raw_data table in bronze {e}")
    
-    def load_duckdb_dml (self, ld_path ):
+    def load_duckdb_dml (self, ld_path, dt:date ):
         #This will load the raw json files into the duckdb bronze table for the provided processing date
         dml_file =(Path(__file__).parent/"bronze_dml.sql").read_text()
         try : 
@@ -68,30 +76,31 @@ class LoadBronzeData:
                     if "story" in str(json_file_path): 
                         file_type = "story"   
                     #self.__logger.info(f"file_type set to -{file_type}")
-                    params = {"dt_param": self.proc_date, "file_type": file_type,  "src_file_param":str(json_file_path), "file_txt_param": file_contents}
+                    params = {"dt_param": dt, "file_type": file_type,  "src_file_param":str(json_file_path), "file_txt_param": file_contents}
                     con.execute(dml_file, params)
-            self.__logger.info(f'Inserted fresh data for dt = {self.proc_date}')
+            self.__logger.info(f'Inserted fresh data for dt = {dt}')
         except Exception as e: 
-            self.__logger.error(f'Encountered error when inserting data into bronze layer for dt = {self.proc_date}, {e}')
+            self.__logger.error(f'Encountered error when inserting data into bronze layer for dt = {dt}, {e}')
 
     def query_data(self):
         self.__logger.info('Print the # of rows in raw_data table :')
         with duckdb.connect(str(self.db_path)) as con :
             print(con.execute ("select count(*) from bronze.raw_data;").fetchall())
             
-    def set_load_dir (self):
+    def set_load_dir (self, dt):
         file_load_path = Path(__file__).resolve().parent.parent
-        path = Path(f"{file_load_path}/data_acquisition/raw_data/{self.proc_date}")
+        path = Path(f"{file_load_path}/data_acquisition/raw_data/{dt}")
 
         if path.exists():
               self.__logger.info(f" Raw data load dir path set to -> {path}")
               self.set_duckdb_ddl()
-              self.cleanup_duckdb_dml()
-              self.load_duckdb_dml(path)
+              self.cleanup_duckdb_dml(dt)
+              self.load_duckdb_dml(path, dt)
               self.query_data()
         else :
-            self.__logger.info("The provided date folder does not exist. Need to pull the data for provided date from hacker news api first.")
-        
+            self.__logger.info(f"The provided date folder -{dt} does not exist. Need to pull the data for provided date from hacker news api first.")
+            raise RuntimeError(f"Exiting because the program failed to load data for date - {dt}. No raw data exists for it.")
+  
 
 def main():
     logging.basicConfig(
@@ -102,8 +111,13 @@ def main():
 
     logger = logging.getLogger(__name__)
 
-    dl = LoadBronzeData('2026-10-08')
-    dl.set_load_dir()
+    exec_date = date.fromisoformat('2026-12-09')
+    delta_days = 2
+
+    dl = LoadBronzeData(exec_date, delta_days)
+    dt_range = dl.compute_date_range()
+    for dt in dt_range: 
+        dl.set_load_dir(dt)
 
 if __name__ == "__main__":
     main()
