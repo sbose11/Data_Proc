@@ -168,8 +168,8 @@ Each mart's time window is measured back from the **latest `dt` in `_stg_hn_stor
 
 | Mart | Grain (one row per) | What it holds | Window |
 |---|---|---|---|
-| `mart_daily_summary` | `dt` | Stories posted, unique story authors, average points, total comments, unique commenters, average and maximum conversation depth, Ask HN and Show HN counts | latest `dt` minus 90 days, inclusive |
-| `mart_domain_stats` | `story_domain` | For stories that have a URL: story count, unique authors, average points, total comments, average and maximum conversation depth, Show HN count, unique commenters | latest `dt` minus 90 days, inclusive |
+| `mart_daily_summary` | `dt` | Stories posted, unique story authors, average points, total comments, unique commenters, average and maximum conversation depth, Ask HN and Show HN counts | the 90 days after (latest `dt` minus 90 days) |
+| `mart_domain_stats` | `story_domain` | For stories that have a URL: story count, unique authors, average points, total comments, average and maximum conversation depth, Show HN count, unique commenters | the 90 days after (latest `dt` minus 90 days) |
 | `mart_story_posting_stats` | weekday x UTC hour | Stories posted, median points and average points for each weekday and hour of day | the 30 days after (latest `dt` minus 30 days) |
 | `mart_top_stories` | `dt` + `story_id` | The top stories of each day by a composite trend score, with points, comment counts, unique commenters and front-page flag | the 14 days after (latest `dt` minus 14 days) |
 | `mart_topic_trends` | `dt` + `keyword` + `category` | Stories per day whose title matches a keyword from the `tech_keywords` seed, with average and total points and total comments | the 7 days after (latest `dt` minus 7 days) |
@@ -272,6 +272,6 @@ Things in the code that look unintended or incomplete. They are listed as found 
 
 - **Missing-key tests are not per day.** The `missing_*` tests left join the expected keys to the keys seen across the whole date window. The date column therefore comes back null for a missing key, and a key present on any one day counts as present.
 - **Topic matching is case-insensitive.** Short keywords such as `Go` can match ordinary words in titles ("go to market"). A per-keyword case setting would fix this.
-- **Windows only fill as history builds up.** The 90-, 30- and 14-day marts cover whatever is loaded, which at first is only a few days.
+- **Windows only fill as history builds up.** The 90-, 30-, 14- and 7-day marts cover whatever is loaded, which at first is only a few days.
 - **`mart_domain_stats.story_domain`** is an empty string for URLs that are not `http(s)://host`. A warning-level test reports it.
 - **TODO:** source freshness, silver relationship tests, mart-to-mart reconciliation tests, orchestration docs, profile setup docs.
