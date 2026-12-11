@@ -1,6 +1,6 @@
 {{
    config (
-    tags = ["schema drift"], 
+    tags = ["schema_drift"], 
     severity = "warn"
    )
 }}

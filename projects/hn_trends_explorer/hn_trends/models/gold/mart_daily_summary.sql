@@ -38,5 +38,5 @@ left join
      comment_conv_stats b on (a.story_id = b.story_id) 
 left join 
       daily_commenters c on (a.dt = c.dt)
-where a.dt >= (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
+where a.dt > (select max(dt) from {{ref('_stg_hn_stories')}}) - interval 90 days
 group by a.dt, c.daily_unq_commenters

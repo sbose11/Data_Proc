@@ -175,7 +175,6 @@ TODO: the plan (in CLAUDE.md) is to run the whole flow from Airflow. No DAGs exi
 
 - The execution date and `delta_days` are hard-coded in both Python scripts and must be kept in sync by hand.
 - The pull script keeps failed comment pulls in memory only, so they are lost when the script ends.
-- Gold marts use the `front_page` tag, which reflects when a story was last pulled, not whether it ever reached the front page. See the gold notes in [hn_trends/README.md](hn_trends/README.md#known-issues-and-todos).
 - Silver and gold windows (7 to 90 days) only fill out as daily history accumulates in bronze.
 - The dashboard, Airflow DAGs and cloud storage for raw files are not built.
 

@@ -172,7 +172,7 @@ Each mart's time window is measured back from the **latest `dt` in `_stg_hn_stor
 | `mart_domain_stats` | `story_domain` | For stories that have a URL: story count, unique authors, average points, total comments, average and maximum conversation depth, Show HN count, unique commenters | latest `dt` minus 90 days, inclusive |
 | `mart_story_posting_stats` | weekday x UTC hour | Stories posted, median points and average points for each weekday and hour of day | the 30 days after (latest `dt` minus 30 days) |
 | `mart_top_stories` | `dt` + `story_id` | The top stories of each day by a composite trend score, with points, comment counts, unique commenters and front-page flag | the 14 days after (latest `dt` minus 14 days) |
-| `mart_topic_trends` | `dt` + `keyword` + `category` | Stories per day whose title matches a keyword from the `tech_keywords` seed, with average and total points and total comments | latest `dt` minus 7 days, inclusive |
+| `mart_topic_trends` | `dt` + `keyword` + `category` | Stories per day whose title matches a keyword from the `tech_keywords` seed, with average and total points and total comments | the 7 days after (latest `dt` minus 7 days) |
 
 Notes on specific marts:
 
@@ -184,7 +184,7 @@ Notes on specific marts:
 
   The weights add up to 1, so the score is between 0 and 1. The three highest scores per day are kept using `dense_rank() <= 3`, so ties on the score can produce more than three rows for a day. Comments are joined to stories on `story_id` and `dt`.
 - **`mart_topic_trends`**: a story matches a keyword when the title matches a regular expression built from the seed: `\bkeyword\b` when `match_type` is `word`, and `\bkeyword` (a word prefix) for anything else. Matching is case-insensitive. A story that matches several keywords is counted once under each of them.
-- **Front-page flag**: `mart_top_stories` still uses it as an input. The daily and domain marts leave front-page counts out on purpose; see [Known issues and TODOs](#known-issues-and-todos).
+- **Front-page flag**: `mart_top_stories` uses it as an input (5% of the score). The daily and domain marts leave front-page counts out on purpose; see [Design decisions](#design-decisions).
 
 #### Gold tests ([gold_properties.yml](models/gold/gold_properties.yml))
 
@@ -270,12 +270,8 @@ These are read from the code. The reasons are inferred, except where the code ha
 
 Things in the code that look unintended or incomplete. They are listed as found and have not been fixed.
 
-- **Hard-coded schema in a test.** `tests/missing_story_cols.sql` reads `hn_proj_silver.expected_story_keys` and does not use `ref('expected_story_keys')`. It depends on that schema name existing, unlike the other three tests.
-- **Tag typo.** `tests/unexpected_comment_cols.sql` uses the tag `"schema drift"` (space), so `--select tag:schema_drift` will not pick it up.
 - **Missing-key tests are not per day.** The `missing_*` tests left join the expected keys to the keys seen across the whole date window. The date column therefore comes back null for a missing key, and a key present on any one day counts as present.
-- **Front-page flag in `mart_top_stories`.** The score still includes `front_page` (5% weight). Because the flag is a snapshot from the last pull, it favours stories from the most recently pulled day.
 - **Topic matching is case-insensitive.** Short keywords such as `Go` can match ordinary words in titles ("go to market"). A per-keyword case setting would fix this.
-- **Window edges differ by mart.** `mart_daily_summary`, `mart_domain_stats` and `mart_topic_trends` use `>=` so they include one more day than their name suggests (91, 91 and 8 dates). `mart_story_posting_stats` and `mart_top_stories` use `>` and include exactly 30 and 14 dates.
 - **Windows only fill as history builds up.** The 90-, 30- and 14-day marts cover whatever is loaded, which at first is only a few days.
 - **`mart_domain_stats.story_domain`** is an empty string for URLs that are not `http(s)://host`. A warning-level test reports it.
 - **TODO:** source freshness, silver relationship tests, mart-to-mart reconciliation tests, orchestration docs, profile setup docs.
