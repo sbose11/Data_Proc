@@ -102,7 +102,7 @@ class LoadBronzeData:
             raise RuntimeError(f"Exiting because the program failed to load data for date - {dt}. No raw data exists for it.")
   
 
-def main():
+def loader(execution_dt, lookback_window:int):
     logging.basicConfig(
         level = logging.INFO, #minimum threshold for logging
         format="{levelname}:{name}:{message}",
@@ -111,13 +111,13 @@ def main():
 
     logger = logging.getLogger(__name__)
 
-    exec_date = date.fromisoformat('2026-12-09')
-    delta_days = 2
+    exec_date = date.fromisoformat(execution_dt)
+    delta_days = lookback_window
 
     dl = LoadBronzeData(exec_date, delta_days)
     dt_range = dl.compute_date_range()
     for dt in dt_range: 
         dl.set_load_dir(dt)
 
-if __name__ == "__main__":
-    main()
+#if __name__ == "__main__":
+#    main()
