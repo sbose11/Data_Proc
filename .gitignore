@@ -19,3 +19,6 @@ projects/hn_trends_explorer/archive/
 
 #any logs
 logs/
+
+__pycache__/
+*.pyc

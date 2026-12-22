@@ -27,6 +27,7 @@ DBT_VARS   = "'{start_date: " + START_DATE + ", end_date: " + RUN_DATE + " }'"
     start_date = datetime(2026, 12, 17, tzinfo=timezone.utc), 
     schedule = '0 7 * * * ', # will run at 7 am every day 
     catchup=False,
+    tages = ["hn_trends"], 
     max_active_runs= 1, # to prevent duckdb locks 
     params = {
                'custom_date': Param(
@@ -39,6 +40,7 @@ DBT_VARS   = "'{start_date: " + START_DATE + ", end_date: " + RUN_DATE + " }'"
                 "lk_bk_window":LOOKBACK_DAYS
     }, 
     dagrun_timeout = timedelta(minutes = 150),
+    #setting default retries option for every dag task 
     default_args = { "retries" : 2, 
                      "retry_delay": timedelta(minutes= 5), 
                      "execution_timeout": timedelta(hours=1) #If any single task takes an hr , then fail that task
@@ -74,6 +76,7 @@ def taskflow_dag():
 
     drift_checks = BashOperator(
         task_id = "schema_drift_checks",
+        retries = 0, # no need to retry if the drift test has failed 
         bash_command = "dbt build --full-refresh --select tag:schema_drift --vars " + DBT_VARS,
         cwd = DBT_DIR
     )
