@@ -6,7 +6,8 @@ import time
 from datetime import date, datetime, timedelta, timezone,  time as dt_time
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-import json 
+import json
+import argparse
 
 
 class Throttle:
@@ -235,13 +236,7 @@ class DataLoad:
     def __exit__(self, exc_type, exc, tb):
         self.close()
 
-def main():
-
-    logging.basicConfig(
-        level = logging.INFO, #minimum threshold for logging
-        format="{levelname}:{name}:{message}",
-        style ="{"
-        )
+def initiate_pull(execution_dt, lookback_window:int ):
 
     logger = logging.getLogger(__name__)
 
@@ -253,8 +248,8 @@ def main():
     #Set this variable to control how many days of data we want to pull
     # as of now it will pull only for the day the script is executing
     #if we want to pull yesterday and today set it to 2 and so on
-    delta_days = 2
-    exec_dt = date.fromisoformat('2026-12-09')
+    delta_days = lookback_window 
+    exec_dt = date.fromisoformat(execution_dt) 
     
     with DataLoad(exec_dt) as dl:
     
@@ -281,6 +276,22 @@ def main():
                    #can add a function to reprocess this list later 
                 
 
+def main():
+    # Thin CLI wrapper for manual runs; Airflow calls initiate_pull() directly.
+    # Logging is configured only here: under Airflow, Airflow's own logging setup is used.
+    logging.basicConfig(
+        level = logging.INFO, #minimum threshold for logging
+        format="{levelname}:{name}:{message}",
+        style ="{"
+        )
+
+    parser = argparse.ArgumentParser(description="Pull HN stories/comments for a date window.")
+    parser.add_argument("--exec-date", required=True, help="YYYY-MM-DD, latest day to pull")
+    parser.add_argument("--lookback-days", type=int, required=True,
+                        help="no. of days to pull, counting back from exec-date (inclusive)")
+    args = parser.parse_args()
+    initiate_pull(args.exec_date, args.lookback_days)
+
+
 if __name__ == "__main__":
     main()
-    
