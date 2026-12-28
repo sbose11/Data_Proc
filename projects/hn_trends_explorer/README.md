@@ -119,12 +119,16 @@ To run it outside Airflow, from the `projects/` folder with the virtual environm
 
 ```bash
 cd projects
+python hn_trends_explorer/data_acquisition/hist_data_pull.py --exec-date 2026-12-20 --lookback-days 2
+# or, calling the function directly:
 python -c "from hn_trends_explorer.data_acquisition.hist_data_pull import initiate_pull; initiate_pull('2026-12-20', 2)"
 ```
 
+Both CLI arguments are required; with none, the script prints its usage and exits. Logging is set up only in `main()` (the CLI path); under Airflow, Airflow's own logging is used.
+
 ### 2. Load into bronze: `data_load/bronze_load.py`
 
-Entry point: **`loader(execution_dt, lookback_window)`**. It takes the same arguments as the pull and builds the same list of dates. For **each date** it:
+Entry point: **`loader(execution_dt, lookback_window, dag_id=None, task_id=None)`**. It takes the same date arguments as the pull and builds the same list of dates. `dag_id` and `task_id` are optional: the Airflow DAG passes its own ids, and they are stored on every inserted row (see the columns table below). For **each date** it:
 
 1. Checks that `raw_data/<date>/` exists. If it doesn't, the function logs a message and raises a `RuntimeError`, which stops the whole run.
 2. Creates schema `bronze` and table `bronze.raw_data` if they don't exist (`bronze_ddl.sql`).
@@ -143,16 +147,22 @@ Errors inside steps 2 to 4 (for example a bad file) are caught and logged, and t
 | `raw_payload` | Yes, the full JSON file as `json` |
 | `src_file` | Yes, the source file path |
 | `loaded_at` | Yes, `current_timestamp` |
-| `loaded_by_dag` | No. TODO: fill from the Airflow run |
-| `dag_task_name` | No. TODO: same as above |
+| `loaded_by_dag` | Yes, the Airflow `dag_id` (`populate_hn_trends`). `NULL` for manual runs |
+| `dag_task_name` | Yes, the Airflow `task_id` (`load_bronze_tables`). `NULL` for manual runs |
+
+Rows loaded before this change have `NULL` in both columns until their date is loaded again.
 
 Where the DuckDB file lives: `hn_trends.duckdb` inside the folder given by the `DATA_DIR` environment variable. If `DATA_DIR` isn't set, the loader uses `data/` at the repository root. The dbt profile (`hn_trends/profiles.yml`) uses the same `DATA_DIR` variable and falls back to `../../../data`, which is the same folder when dbt is run from `hn_trends/`. In Docker, `DATA_DIR` is `/opt/airflow/data`, which is mounted from the repo-root `data/` folder.
 
 To run it outside Airflow (from `projects/`):
 
 ```bash
+python hn_trends_explorer/data_load/bronze_load.py --exec-date 2026-12-20 --lookback-days 2
+# or, calling the function directly:
 python -c "from hn_trends_explorer.data_load.bronze_load import loader; loader('2026-12-20', 2)"
 ```
+
+Manual runs leave `loaded_by_dag` and `dag_task_name` as `NULL`.
 
 ### 3. Transform with dbt: `hn_trends/`
 
@@ -179,7 +189,7 @@ DAG **`populate_hn_trends`** in [dags/hn_trends_dag.py](dags/hn_trends_dag.py). 
 | Task id | Operator | What it does |
 |---|---|---|
 | `fetch_hacker_news_raw_files` | `PythonOperator` | Calls `initiate_pull` |
-| `load_bronze_tables` | `PythonOperator` | Calls `loader` |
+| `load_bronze_tables` | `PythonOperator` | Calls `loader`, passing `{{ dag.dag_id }}` and `{{ task.task_id }}` so each bronze row records which DAG and task loaded it |
 | `dbt_pkgs_sync` | `BashOperator` | Runs `dbt deps` only if `hn_trends/dbt_packages/` is missing or empty, otherwise skips |
 | `schema_drift_checks` | `BashOperator` | `dbt build --full-refresh --select tag:schema_drift` (seeds + drift tests). Has `retries = 0`, because a drift failure is a data problem and retrying won't fix it |
 | `dbt_build_models` | `BashOperator` | `dbt build --exclude tag:schema_drift` (silver + gold models and their tests) |
@@ -220,8 +230,7 @@ A DAG-level `on_failure_callback` (`SmtpNotifier`) sends one email per failed ru
 - The alert email address is a placeholder, and the `smtp_default` connection must be created before emails send.
 - Failed comment pulls are kept in memory only, and the task still succeeds. Failure alerts won't report them.
 - An interrupted pull can leave a date folder with an empty `story/` folder behind.
-- `loaded_by_dag` and `dag_task_name` in `bronze.raw_data` are not filled yet.
-- Both Python scripts no longer have a `__main__` block, so `python <script>.py` does nothing. Use the `python -c` commands above.
+- `bronze.raw_data` records the DAG and task that loaded a row, but not the run (`run_id`), so two runs that load the same date can't be told apart.
 - Silver and gold windows (7 to 90 days) only fill out as daily history accumulates in bronze.
 - The dashboard and cloud storage for raw files are not built. Slack alerts are not built.
 

@@ -20,8 +20,12 @@ import duckdb
 
 class LoadBronzeData: 
 
-    def __init__(self, start_dt:date, tdelta:int ): 
+    def __init__(self, start_dt:date, tdelta:int, dag_id:str | None = None, task_id:str | None = None ):
         self.__logger = logging.getLogger(__name__)
+        # Airflow dag_id / task_id that loaded the rows (bronze.raw_data.loaded_by_dag / dag_task_name).
+        # None for manual runs, which stores NULL.
+        self.dag_id = dag_id
+        self.task_id = task_id
         #self.proc_date = date_to_be_processed #processing date
         self.exec_date = start_dt # datetime.now()
         self.delta_days = tdelta
@@ -77,7 +81,8 @@ class LoadBronzeData:
                     if "story" in str(json_file_path): 
                         file_type = "story"   
                     #self.__logger.info(f"file_type set to -{file_type}")
-                    params = {"dt_param": dt, "file_type": file_type,  "src_file_param":str(json_file_path), "file_txt_param": file_contents}
+                    params = {"dt_param": dt, "file_type": file_type,  "src_file_param":str(json_file_path), "file_txt_param": file_contents,
+                              "dag_id_param": self.dag_id, "task_id_param": self.task_id}
                     con.execute(dml_file, params)
             self.__logger.info(f'Inserted fresh data for dt = {dt}')
         except Exception as e: 
@@ -103,13 +108,13 @@ class LoadBronzeData:
             raise RuntimeError(f"Exiting because the program failed to load data for date - {dt}. No raw data exists for it.")
   
 
-def loader(execution_dt, lookback_window:int):
+def loader(execution_dt, lookback_window:int, dag_id:str | None = None, task_id:str | None = None):
     logger = logging.getLogger(__name__)
 
     exec_date = date.fromisoformat(execution_dt)
     delta_days = lookback_window
 
-    dl = LoadBronzeData(exec_date, delta_days)
+    dl = LoadBronzeData(exec_date, delta_days, dag_id, task_id)
     dt_range = dl.compute_date_range()
     for dt in dt_range: 
         dl.set_load_dir(dt)

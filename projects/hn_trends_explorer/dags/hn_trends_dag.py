@@ -30,8 +30,8 @@ ALERT_EMAIL = "xxx@example.com"  # dummy address - replace with a real one
 def _pull_raw_data(execution_dt, lookback_window):
     hist_data_pull.initiate_pull(execution_dt, int(lookback_window))
 
-def _load_bronze(execution_dt, lookback_window):
-    bronze_load.loader(execution_dt, int(lookback_window))
+def _load_bronze(execution_dt, lookback_window, dag_id, task_id):
+    bronze_load.loader(execution_dt, int(lookback_window), dag_id, task_id)
 
 @dag(
     dag_id = 'populate_hn_trends', 
@@ -93,7 +93,9 @@ def taskflow_dag():
         task_id = "load_bronze_tables", 
         python_callable = _load_bronze,
         op_kwargs={"execution_dt":RUN_DATE,
-                    "lookback_window":"{{params.lk_bk_window}}"
+                    "lookback_window":"{{params.lk_bk_window}}",
+                    "dag_id": "{{ dag.dag_id }}",
+                    "task_id": "{{ task.task_id }}"
                    }
     )
     #will be helpful if we are doing a fresh clone
