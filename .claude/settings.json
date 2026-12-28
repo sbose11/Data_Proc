@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(pip install *)",
+      "Bash(uv pip install *)",
+      "Bash(uv add *)",
+      "Read(/airflow/.env)",
+      "Read(**/.env)",
+      "Read(~/.dbt/**)",
+      "Read(~/.ssh/**)"
+    ]
+  }
+}

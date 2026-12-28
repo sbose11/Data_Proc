@@ -8,5 +8,8 @@
 - dbt 2.0.12 (Mac and Docker), bundled DuckDB v1.5.4, Python `duckdb==1.5.4`, Python 3.13
 
 ## Rules & Conventions 
-- Rely only on trusted sources. Do not make up stuff. If you don't know it is okay to say so.
-- As of now do not commit any code. 
+- Rely only on trusted sources. Do not make up stuff. If unsure say so, do not guess.
+- Git: Do not commit or push, work only on the branch I name. As of now do not commit any code. 
+- Never read or print .env files or ~/.dbt 
+- Do not run anything that calls the HN API or writes to DUCKDB files unless I ask. 
+- Do not install anything without asking, propose additions to requirements.txt

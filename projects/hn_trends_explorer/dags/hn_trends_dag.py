@@ -23,7 +23,7 @@ START_DATE = ("{{ macros.ds_add(params.custom_date or macros.ds_add(ds, -1), "
               "-((params.lk_bk_window | int) - 1)) }}")
 DBT_VARS   = "'{start_date: " + START_DATE + ", end_date: " + RUN_DATE + " }'"
 DBT_PROFILES = "--profiles-dir " + DBT_DIR  # profiles.yml lives inside the dbt project folder
-ALERT_EMAIL = "xxx@gmail.com"  # dummy address - replace with a real one
+ALERT_EMAIL = "xxx@example.com"  # dummy address - replace with a real one
 
 # Jinja templates always render to strings, so "{{ params.lk_bk_window }}" arrives as "3".
 # These thin wrappers convert it to int before calling the actual scripts.
@@ -62,6 +62,7 @@ def _load_bronze(execution_dt, lookback_window):
     # one email per failed DAG run (task failure after all retries, or dagrun_timeout)
     on_failure_callback = SmtpNotifier(
         to = ALERT_EMAIL,
+        from_email = "sbairflow295@gmail.com",
         subject = "[Airflow] DAG {{ dag.dag_id }} failed - run {{ dag_run.run_id }}",
         html_content = ("DAG <b>{{ dag.dag_id }}</b> failed.<br>"
                         "Run: {{ dag_run.run_id }}<br>"
@@ -79,8 +80,8 @@ def taskflow_dag():
     #Define tasks within the dag context 
        
     fetch_hn_data = PythonOperator(
-        task_id= "fetch_hacker_news_raw_files", 
-        python_callable = _pull_raw_data,
+        task_id= "fetch_hacker_news_raw_files",  
+        python_callable = _pull_raw_data, 
         # if custom date is provided then pull that if not then pull the one day from the logical execution date 
         # otherwise it is pulling the day when it has barely started 00:00 UTC
         op_kwargs={"execution_dt": RUN_DATE,

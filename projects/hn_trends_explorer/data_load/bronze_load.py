@@ -1,3 +1,4 @@
+import argparse
 import logging
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -103,12 +104,6 @@ class LoadBronzeData:
   
 
 def loader(execution_dt, lookback_window:int):
-    logging.basicConfig(
-        level = logging.INFO, #minimum threshold for logging
-        format="{levelname}:{name}:{message}",
-        style ="{"
-        )
-
     logger = logging.getLogger(__name__)
 
     exec_date = date.fromisoformat(execution_dt)
@@ -119,5 +114,22 @@ def loader(execution_dt, lookback_window:int):
     for dt in dt_range: 
         dl.set_load_dir(dt)
 
-#if __name__ == "__main__":
-#    main()
+def main():
+    # Thin CLI wrapper for manual runs; Airflow calls loader() directly.
+    # Logging is configured only here: under Airflow, Airflow's own logging setup is used.
+    logging.basicConfig(
+        level = logging.INFO, #minimum threshold for logging
+        format="{levelname}:{name}:{message}",
+        style ="{"
+        )
+
+    parser = argparse.ArgumentParser(description="Load raw HN JSON files into the DuckDB bronze layer.")
+    parser.add_argument("--exec-date", required=True, help="YYYY-MM-DD, latest day to load")
+    parser.add_argument("--lookback-days", type=int, required=True,
+                        help="no. of days to load, counting back from exec-date (inclusive)")
+    args = parser.parse_args()
+    loader(args.exec_date, args.lookback_days)
+
+
+if __name__ == "__main__":
+    main()
